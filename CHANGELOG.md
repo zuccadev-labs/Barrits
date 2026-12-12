@@ -37,6 +37,12 @@ Todos los cambios relevantes de este repositorio se documentan aquí.
   (bun 14, bundlers 11, nodejs 8, react 6, tauri 6, solid 5, svelte 5 y vue 5); `cargo check` del ejemplo
   Tauri; `osv-scanner` 2.7.1 (la misma imagen de la CI) sin hallazgos.
 
+### Documentación
+- **ADR 0006 (propuesta): backend de TypeScript 7.1 nativo.** La 7.1.1-rc publica la API sin `unstable`, pero parsear
+  y transpilar pasan a ser métodos de un cliente que lanza el `tsc` nativo. La ADR propone aislar el compilador tras
+  un trait `TypeScriptBackend` (clásico y nativo) y un plan en 5 hitos; el primero se puede hacer ya. También se
+  enlazan las ADR 0005 y 0006 desde `docs/investigations/README.md`, donde faltaba la 0005.
+
 ## [0.3.1] - 2026-11-11
 
 Versión aditiva del SDK; el detalle está en `packages/sdk/ts_js/CHANGELOG.md`.
