@@ -10,6 +10,12 @@ Todos los cambios relevantes de este repositorio se documentan aquí.
   una clave literal `namespace` y faltaba `composeTraits`. Ahora coincide con `src/barrits/api/factory.ts`:
   `{ [namespace], barrits, brt, config, composeTraits }`. README, docs y paquete publicado ya eran correctos.
 
+### Dependencias
+- **GitHub Actions** (PR #156, #158, #159, #165 y #166 de Dependabot, aplicados a mano): `actions/setup-node`
+  7.1.0 → 7.2.0, `softprops/action-gh-release` 3.0.4 → 3.0.5, `ossf/scorecard-action` 2.5.0 → 2.6.0,
+  `github/codeql-action/upload-sarif` 4.39.3 → 4.39.5 y `actions/dependency-review-action` 5.0.0 → 5.0.1. Siguen
+  fijadas por SHA; se verificó que cada SHA corresponde a su tag en el repositorio de la acción.
+
 ## [0.3.1] - 2026-11-11
 
 Versión aditiva del SDK; el detalle está en `packages/sdk/ts_js/CHANGELOG.md`.
