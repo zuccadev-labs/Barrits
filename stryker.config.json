@@ -31,6 +31,8 @@
     "packages/sdk/ts_js/src/barrits/sdk/path.ts",
     "packages/sdk/ts_js/src/barrits/sdk/cli-parser.ts",
     "packages/sdk/ts_js/src/barrits/sdk/validation.ts",
+    "packages/sdk/ts_js/src/barrits/sdk/ast/backend/classic.ts",
+    "packages/sdk/ts_js/src/barrits/sdk/ast/backend/load.ts",
     "packages/sdk/ts_js/src/barrits/sdk/ast/cache.ts",
     "packages/sdk/ts_js/src/barrits/sdk/ast/extractor.ts",
     "packages/sdk/ts_js/src/barrits/sdk/ast/traits.ts",

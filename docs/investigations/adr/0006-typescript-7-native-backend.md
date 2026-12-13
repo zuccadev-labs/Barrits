@@ -1,7 +1,7 @@
 # ADR 0006: Backend de TypeScript 7.1 nativo para el descubrimiento de traits
 
 ## Status
-Proposed
+Proposed — hito 1 implementado (2026-12-12); hitos 2 a 5 pendientes de `typescript@7.1` estable.
 
 ## Context
 Barrits usa la API clásica del compilador (TypeScript 5/6) en dos sitios:
@@ -33,7 +33,7 @@ Consecuencias para barrits:
 
 ## Decision
 Introducir un trait **`TypeScriptBackend`** en `src/barrits/sdk/ast/` que aísle todo uso del compilador, con dos
-implementaciones seleccionadas en `loadTypeScript()`:
+implementaciones seleccionadas en `loadTypeScriptBackend()`:
 
 - **`classicBackend`**: envuelve `typescript` 5/6 o `@typescript/typescript6`. Es el comportamiento actual, sin
   cambios.
@@ -90,6 +90,34 @@ Plan por hitos (cada uno, un commit con entrada en el CHANGELOG):
 
 Bloqueo para el hito 2: que salga `typescript@7.1.x` estable. El hito 1 puede hacerse ya.
 
+### Hito 1: implementado
+Estructura en `src/barrits/sdk/ast/backend/`:
+
+1. **`types.ts`**: el trait `TypeScriptBackend` y el alias de tipos `Ast`. Fuera de `backend/`, los módulos nombran
+   los tipos de nodo solo como `Ast.Node`, `Ast.SourceFile`, etc., así que el backend nativo cambia una línea.
+2. **`classic.ts`**: `createClassicBackend(ts)` sobre la API clásica; `dispose()` no hace nada.
+3. **`load.ts`**: `loadTypeScriptBackend()`/`requireTypeScriptBackend()` (antes `loadTypeScript()`/
+   `requireTypeScript()` en `cache.ts`), `pickClassicTypeScript` y `resolveTypeScriptBackend()`, el punto donde el
+   hito 2 añadirá la detección de TypeScript ≥ 7.1.
+4. **`cache.ts`** se queda solo con la caché de AST y parsea con `backend.parse()`.
+5. **`config.ts`** resuelve el módulo `typescript` con el importador de su runtime, obtiene el backend con
+   `resolveTypeScriptBackend()`, transpila con `transpileConfig()` y llama a `dispose()` en `finally`.
+
+Ajustes frente al borrador de la interfaz:
+
+- `parse`, `jsDocOf`, `isExported` e `isConstDeclarationList` trabajan con los tipos `Ast.*` en lugar de tipos
+  propios (`ParsedSource`, `AstNode`, `JSDocView`); se introducirán en el hito 2 solo si el modelo de nodos de
+  `typescript/ast` lo exige.
+- `is` (`AstGuards`) conserva los nombres clásicos de las guardas. La 7.1 RC no tiene `isStringLiteralLike` ni
+  `isTypeAssertionExpression` (sus equivalentes son `isStringLiteralLikeNode` e `isTypeAssertion`), así que el
+  backend nativo los traducirá.
+- Los nodos de la 7.1 RC conservan `getText`, `getStart` y `getSourceFile`, que usan `extractor.ts` y `traits.ts`.
+
+Validación: `tests/ast-backend.test.ts` (12 tests, incluido uno de arquitectura que falla si algún módulo fuera de
+`backend/` importa `typescript` o usa `ts.*`), la suite completa (1099/1099), los 10 ejemplos con build y tests
+(incluidos `example-deno` y `example-deno-baas`, que cargan `barrits.config.ts`) y `deno publish --dry-run`.
+`stryker.config.json` muta también `backend/classic.ts` y `backend/load.ts`.
+
 ## Related Decisions
 - [ADR 0005](0005-toolchain-modernization-assessment.md): evaluación de modernización del toolchain (difiere TS 7).
 - [ADR 0004](0004-split-consume-ts-into-single-responsibility-modules.md): precedente de división por
@@ -98,4 +126,4 @@ Bloqueo para el hito 2: que salga `typescript@7.1.x` estable. El hito 1 puede ha
 ## References
 - `typescript@7.1.1-rc`: `package.json#exports` (`./ast`, `./sync`, `./async`) y `dist/api/sync/api.d.ts` (clase `API`).
 - typescript-eslint#10940 (soporte de TS 7), PR #12803 (backend experimental), #13294 (peer `@typescript/native`).
-- `packages/sdk/ts_js/src/barrits/sdk/ast/cache.ts` (`loadTypeScript`, `pickClassicTypeScript`).
+- `packages/sdk/ts_js/src/barrits/sdk/ast/backend/` (`types.ts`, `classic.ts`, `load.ts`): implementación del hito 1.

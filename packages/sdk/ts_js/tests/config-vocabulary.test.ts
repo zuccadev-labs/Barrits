@@ -14,11 +14,11 @@ import {
 } from "../src/barrits/package";
 import { normalizeNamespace } from "../src/barrits/internal/config_normalization";
 import { createTraitDescriptor, mergeTraits, parseTraitDescriptorJsDoc } from "../src/barrits/traits";
-import { loadTypeScript } from "../src/barrits/sdk/ast/cache";
+import { loadTypeScriptBackend } from "../src/barrits/sdk/ast/backend";
 import { collectTraitDescriptorMetadata, readTraitRuntimeMetadata } from "../src/barrits/sdk/ast/traits";
 import { detectRuntime } from "../src/barrits/internal/runtime";
 
-await loadTypeScript();
+await loadTypeScriptBackend();
 
 const descriptorsWithCollision = [
   createTraitDescriptor({ name: "first", provides: ["greet"], create: () => ({ greet: () => "first" }) }),

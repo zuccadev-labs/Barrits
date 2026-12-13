@@ -1,6 +1,6 @@
-import type * as TypeScript from "typescript";
 import { joinPath, normalizePath } from "../path";
-import { createCachedSourceFile, loadTypeScript, requireTypeScript } from "./cache";
+import { loadTypeScriptBackend, requireTypeScriptBackend, type Ast } from "./backend";
+import { createCachedSourceFile } from "./cache";
 import type { BarritsFileExport, RuntimeFileSystemAdapter } from "../contracts";
 
 const SOURCE_EXTENSION_PATTERN = /\.(?:[cm]?[jt]s|[jt]sx)$/i;
@@ -198,22 +198,20 @@ const stripJsDocDelimiters = (text: string): string => {
  * @param sourceFile - Source file the node belongs to.
  * @returns Inner JSDoc text (without `/**` and `*\/`), or undefined.
  */
-export const getAttachedJsDoc = (node: TypeScript.Node, sourceFile: TypeScript.SourceFile): string | undefined => {
-  const ts = requireTypeScript();
-  const docs = ts.getJSDocCommentsAndTags(node).filter((entry): entry is TypeScript.JSDoc => ts.isJSDoc(entry));
-  const attached = docs.at(-1);
+export const getAttachedJsDoc = (node: Ast.Node, sourceFile: Ast.SourceFile): string | undefined => {
+  const attached = requireTypeScriptBackend().jsDocOf(node).at(-1);
 
   return attached ? stripJsDocDelimiters(attached.getText(sourceFile)) : undefined;
 };
 
-const findStatementAt = (sourceFile: TypeScript.SourceFile, matchIndex: number): TypeScript.Statement | undefined => {
+const findStatementAt = (sourceFile: Ast.SourceFile, matchIndex: number): Ast.Statement | undefined => {
   return sourceFile.statements.find((statement) => statement.getStart(sourceFile) === matchIndex);
 };
 
 /**
  * Extracts the JSDoc block attached to the statement that starts at `matchIndex`. The source is parsed with the
  * TypeScript compiler (cached), so attachment follows the parser's rules instead of scanning text backwards.
- * Requires the compiler API to be loaded (`await loadTypeScript()`).
+ * Requires the compiler API to be loaded (`await loadTypeScriptBackend()`).
  *
  * @param source - Full plain-text module source.
  * @param matchIndex - Start offset of the target statement.
@@ -261,16 +259,10 @@ export const parseJsDocAccessPath = (source: string, matchIndex: number): string
  * Scans TypeScript metadata tokens querying strictly explicit public typescript export flags.
  *
  * @param node - Analyzable TypeScript AST module block root payload indexer object.
- * @returns Validates existence directly matching `ts.SyntaxKind.ExportKeyword`.
+ * @returns Whether the node carries the `export` modifier, as the compiler backend reports it.
  */
-export const hasExportModifier = (node: TypeScript.Node): boolean => {
-  const ts = requireTypeScript();
-
-  if (!ts.canHaveModifiers(node)) {
-    return false;
-  }
-
-  return ts.getModifiers(node)?.some((modifier: TypeScript.Modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) ?? false;
+export const hasExportModifier = (node: Ast.Node): boolean => {
+  return requireTypeScriptBackend().isExported(node);
 };
 
 /**
@@ -286,12 +278,12 @@ export type ParsedExportStatements = {
 
 type ExportPushContext = {
   readonly exportsMap: Map<string, BarritsFileExport>;
-  readonly sourceFile: TypeScript.SourceFile;
+  readonly sourceFile: Ast.SourceFile;
   readonly relativePath: string;
   readonly visibility: "internal" | "public";
 };
 
-const pushExport = (ctx: ExportPushContext, name: string, kind: BarritsFileExport["kind"], statement: TypeScript.Statement): void => {
+const pushExport = (ctx: ExportPushContext, name: string, kind: BarritsFileExport["kind"], statement: Ast.Statement): void => {
   const normalizedName = name.trim();
 
   if (!normalizedName) {
@@ -312,29 +304,30 @@ const pushExport = (ctx: ExportPushContext, name: string, kind: BarritsFileExpor
   });
 };
 
-const handleVariableStatement = (ctx: ExportPushContext, statement: TypeScript.VariableStatement): void => {
-  const ts = requireTypeScript();
+const handleVariableStatement = (ctx: ExportPushContext, statement: Ast.VariableStatement): void => {
+  const backend = requireTypeScriptBackend();
+  const { is } = backend;
 
-  if ((statement.declarationList.flags & ts.NodeFlags.Const) === 0) {
+  if (!backend.isConstDeclarationList(statement.declarationList)) {
     return;
   }
 
   for (const declaration of statement.declarationList.declarations) {
-    if (ts.isIdentifier(declaration.name)) {
+    if (is.isIdentifier(declaration.name)) {
       pushExport(ctx, declaration.name.text, "const", statement);
     }
   }
 };
 
-const handleExportDeclaration = (ctx: ExportPushContext, statement: TypeScript.ExportDeclaration, exportAllSpecifiers: string[]): void => {
-  const ts = requireTypeScript();
+const handleExportDeclaration = (ctx: ExportPushContext, statement: Ast.ExportDeclaration, exportAllSpecifiers: string[]): void => {
+  const { is } = requireTypeScriptBackend();
 
-  if (!statement.exportClause && statement.moduleSpecifier && ts.isStringLiteralLike(statement.moduleSpecifier)) {
+  if (!statement.exportClause && statement.moduleSpecifier && is.isStringLiteralLike(statement.moduleSpecifier)) {
     exportAllSpecifiers.push(statement.moduleSpecifier.text);
     return;
   }
 
-  if (!statement.exportClause || !ts.isNamedExports(statement.exportClause)) {
+  if (!statement.exportClause || !is.isNamedExports(statement.exportClause)) {
     return;
   }
 
@@ -346,13 +339,13 @@ const handleExportDeclaration = (ctx: ExportPushContext, statement: TypeScript.E
 /**
  * [EN] Collects the direct exports of a module in one pass: `export const`, `export function`, `export class`,
  * named re-exports (`export { a, b } from`) and `export *` specifiers. Requires the TypeScript compiler API to be
- * loaded (`await loadTypeScript()`); `extractExports` does it for you.
+ * loaded (`await loadTypeScriptBackend()`); `extractExports` does it for you.
  * [ES] Recolecta los exports directos de un módulo en una pasada: `export const`, `export function`, `export class`,
  * reexports con nombre (`export { a, b } from`) y especificadores `export *`. Requiere la API del compilador de
- * TypeScript cargada (`await loadTypeScript()`); `extractExports` lo hace por ti.
+ * TypeScript cargada (`await loadTypeScriptBackend()`); `extractExports` lo hace por ti.
  */
 export const collectDirectExports = (source: string, relativePath: string): ParsedExportStatements => {
-  const ts = requireTypeScript();
+  const { is } = requireTypeScriptBackend();
   const exportsMap = new Map<string, BarritsFileExport>();
   const exportAllSpecifiers: string[] = [];
   const visibility = isInternalPath(relativePath) ? "internal" : "public";
@@ -360,22 +353,22 @@ export const collectDirectExports = (source: string, relativePath: string): Pars
   const ctx: ExportPushContext = { exportsMap, sourceFile, relativePath, visibility };
 
   for (const statement of sourceFile.statements) {
-    if (ts.isVariableStatement(statement) && hasExportModifier(statement)) {
+    if (is.isVariableStatement(statement) && hasExportModifier(statement)) {
       handleVariableStatement(ctx, statement);
       continue;
     }
 
-    if (ts.isFunctionDeclaration(statement) && hasExportModifier(statement) && statement.name) {
+    if (is.isFunctionDeclaration(statement) && hasExportModifier(statement) && statement.name) {
       pushExport(ctx, statement.name.text, "function", statement);
       continue;
     }
 
-    if (ts.isClassDeclaration(statement) && hasExportModifier(statement) && statement.name) {
+    if (is.isClassDeclaration(statement) && hasExportModifier(statement) && statement.name) {
       pushExport(ctx, statement.name.text, "class", statement);
       continue;
     }
 
-    if (ts.isExportDeclaration(statement)) {
+    if (is.isExportDeclaration(statement)) {
       handleExportDeclaration(ctx, statement, exportAllSpecifiers);
     }
   }
@@ -422,7 +415,7 @@ export const extractExports = async (
   source: string,
   visited = new Set<string>(),
 ): Promise<BarritsFileExport[]> => {
-  await loadTypeScript();
+  await loadTypeScriptBackend();
   const { exportsMap, exportAllSpecifiers } = collectDirectExports(source, relativePath);
   visited.add(relativePath);
 

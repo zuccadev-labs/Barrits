@@ -9,7 +9,7 @@ import { loadBarritsConfig, type BarritsExportContractConfig } from "../config";
 import { inspectLayer } from "./crawler/layer";
 import { collectExportedTraitBindings, mergeTraitDescriptors, toTraitContractDescriptor, type ExportedTraitBinding } from "./ast/traits";
 import { collectTraitDiagnostics } from "./ast/diagnostics";
-import { loadTypeScript } from "./ast/cache";
+import { loadTypeScriptBackend } from "./ast/backend";
 import { collectCollisions } from "./graph/collisions";
 import { planImportActions } from "./graph/imports";
 import type {
@@ -144,7 +144,7 @@ export const inspectBarritsIntegrations = async (
   adapter: RuntimeFileSystemAdapter,
   discovery: BarritsDiscovery,
 ): Promise<BarritsIntegrationGraph> => {
-  await loadTypeScript();
+  await loadTypeScriptBackend();
   const projectLayer = await inspectLayer(adapter, discovery.barritsDirectory, "barrits");
   const extraLayers = await mapConcurrent(discovery.discoveryRoots, 10, (root) =>
     inspectLayer(adapter, joinPath(discovery.projectRoot, root), "barrits"),
