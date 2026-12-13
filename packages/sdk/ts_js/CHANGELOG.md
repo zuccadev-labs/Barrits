@@ -5,6 +5,17 @@ Todos los cambios relevantes para el SDK se documentan aquí.
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-12
+
+Versión de mantenimiento: la API pública y el comportamiento no cambian, así que llega a quien usa `^0.3.0`.
+
+### Release
+- **`bin` en `package.json`** con las rutas tal como npm las normaliza (`npm pkg fix`). npm 11 avisaba
+  "script name ... was invalid and removed" en cada publicación; las entradas del registro no se veían afectadas.
+- **Publicación en JSR:** el job compila antes de sus puertas de calidad (cuatro tests usan la CLI de `dist/`).
+  Ese fallo tumbó el primer intento de publicar 0.3.1 en JSR, que se completó después. El tarball de npm se
+  atesta (SLSA) y se adjunta a la GitHub Release.
+
 ### Corregido
 - **Entrada 0.3.0 sobre `createBarrits()`:** la forma de retorno pasa de `{ namespace, barrits, brt, config }` a
   `{ [namespace], barrits, brt, config, composeTraits }`, alineada con `src/barrits/api/factory.ts`. No cambia

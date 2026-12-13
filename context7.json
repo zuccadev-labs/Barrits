@@ -15,6 +15,7 @@
     "Run npm test after changes to validate 1090+ tests pass"
   ],
   "previousVersions": [
+    { "tag": "v0.3.1", "title": "version 0.3.1" },
     { "tag": "v0.3.0", "title": "version 0.3.0" },
     { "tag": "v0.2.4", "title": "version 0.2.4" },
     { "tag": "v0.2.3", "title": "version 0.2.3" },

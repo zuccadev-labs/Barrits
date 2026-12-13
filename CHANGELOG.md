@@ -5,6 +5,34 @@ Todos los cambios relevantes de este repositorio se documentan aquí.
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-12
+
+Versión de mantenimiento: no cambia la API pública ni el comportamiento del SDK. Llega a quien usa `^0.3.0`.
+El detalle del SDK está en `packages/sdk/ts_js/CHANGELOG.md`.
+
+- **Dependencias al día y sin vulnerabilidades conocidas:**
+  - los 12 PR abiertos de Dependabot se aplicaron a mano (PR #171): Actions, npm y Cargo del ejemplo Tauri;
+  - también entran las versiones publicadas después de su último análisis;
+  - `osv-scanner` y `npm audit` quedan limpios, y `osv-scanner.toml` ya no necesita excepciones.
+- **Preparación para TypeScript 7.1** (ADR 0006, hito 1, PR #172): el compilador queda detrás del trait
+  `TypeScriptBackend`, de modo que el backend nativo de la 7.1 se añadirá en un solo punto.
+- **Cadena de suministro** (cambios de después de 0.3.1 que no se habían publicado):
+  - acciones de terceros fijadas por SHA;
+  - gitleaks en lugar de git-secrets, más auditoría de workflows con zizmor y actionlint;
+  - OpenSSF Scorecard semanal;
+  - job `osv-scanner` sobre todos los lockfiles;
+  - tarball de npm reconstruido desde el tag y atestado (SLSA), adjunto a la GitHub Release;
+  - `SECURITY.md` explica el reporte privado de vulnerabilidades y cómo verificar una release.
+- **Release:**
+  - el job de JSR compila antes de sus puertas de calidad; ese fallo tumbó el primer intento de publicar 0.3.1
+    en JSR, que se completó después;
+  - la GitHub Release se crea aunque solo se publique un registro;
+  - las rutas `bin` de `package.json` se escriben como npm las normaliza.
+- **Hook de pre-commit:** ahora se ejecuta de verdad (estaba versionado sin permiso de ejecución) y busca
+  secretos con gitleaks.
+- **Ejemplo Tauri:** incluye el juego completo de iconos y compila en Linux.
+- **Corregido:** la entrada de 0.3.0 del CHANGELOG sobre el retorno de `createBarrits()`.
+
 ### Corregido
 - **CHANGELOG de 0.3.0, retorno de `createBarrits()`:** decía `{ namespace, barrits, brt, config }`, pero no existe
   una clave literal `namespace` y faltaba `composeTraits`. Ahora coincide con `src/barrits/api/factory.ts`:
