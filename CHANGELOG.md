@@ -15,6 +15,22 @@ Todos los cambios relevantes de este repositorio se documentan aquí.
   7.1.0 → 7.2.0, `softprops/action-gh-release` 3.0.4 → 3.0.5, `ossf/scorecard-action` 2.5.0 → 2.6.0,
   `github/codeql-action/upload-sarif` 4.39.3 → 4.39.5 y `actions/dependency-review-action` 5.0.0 → 5.0.1. Siguen
   fijadas por SHA; se verificó que cada SHA corresponde a su tag en el repositorio de la acción.
+- **npm** (PR #170, grupo de 19 actualizaciones menores y de parche, y #164, #168 y #169, aplicados a mano):
+  - herramientas de desarrollo y ejemplos al día: `eslint` 10.16.0, `typescript-eslint` 8.75.0, `prettier`
+    3.10.2, `fast-check` 4.11.0, `rollup` 4.70.1, `webpack` 5.113.0, `svelte` 5.60.2, `vue` 3.5.47,
+    `@tauri-apps/api` y `@tauri-apps/cli` 2.13.0, entre otras;
+  - transitivas con avisos de seguridad corregidas: `cross-spawn` 7.0.6 → 7.1.2 (GHSA-ghv9-86vm-4v8m, crítica),
+    `glob` 14.0.5 → 14.0.9, `minimatch` 11.0.8 → 11.0.13 y `terser` 5.51.2 → 5.51.4. Todas son de desarrollo;
+    el SDK publicado no cambia sus dependencias de ejecución.
+- **Cargo del ejemplo Tauri** (PR #161, #162 y #163): `tauri` 2.13.1 y `tauri-build` 2.8.1, alineados con la
+  minor 2.13 de `@tauri-apps/api`/`cli`; `cookie` 0.18.4, `serde_json` 1.0.157 y `url` 2.5.9 corrigen
+  RUSTSEC-2026-0594, -0649, -0650, -0659 y -0592. La nueva pila GTK (glib 0.22) retira `chrono` 0.4.44
+  (RUSTSEC-2026-0543, sin versión corregida) y `glib` 0.18.
+- **`osv-scanner.toml` sin excepciones:** las tres que había (deepmerge, glib 0.18 y proc-macro-error) ya no
+  aplican porque esos paquetes salieron de los lockfiles.
+- **Validación:** lint, formato, typecheck, build y 1087/1087 tests del SDK; build y tests de los 8 ejemplos
+  (bun 14, bundlers 11, nodejs 8, react 6, tauri 6, solid 5, svelte 5 y vue 5); `cargo check` del ejemplo
+  Tauri; `osv-scanner` 2.7.1 (la misma imagen de la CI) sin hallazgos.
 
 ## [0.3.1] - 2026-11-11
 
