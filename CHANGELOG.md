@@ -26,6 +26,11 @@ Todos los cambios relevantes de este repositorio se documentan aquí.
   minor 2.13 de `@tauri-apps/api`/`cli`; `cookie` 0.18.4, `serde_json` 1.0.157 y `url` 2.5.9 corrigen
   RUSTSEC-2026-0594, -0649, -0650, -0659 y -0592. La nueva pila GTK (glib 0.22) retira `chrono` 0.4.44
   (RUSTSEC-2026-0543, sin versión corregida) y `glib` 0.18.
+- **Puesta al día posterior a Dependabot** (versiones publicadas después de su último análisis): `vite` 8.4.2,
+  `tsx` 4.23.16, `@rollup/plugin-node-resolve` 16.1.0 y `solid-js` 1.9.21, más 129 crates compatibles del ejemplo
+  Tauri (`cargo update`). Los `overrides` de `glob` y `minimatch` exigen ya las versiones corregidas (^14.0.9 y
+  ^11.0.13), así que regenerar el lockfile no puede volver a las vulnerables. Quedan fuera, a propósito, los saltos mayores: `typescript` 7 (pendiente de la ADR 0006 y
+  de typescript-eslint) y `solid-js` 2.
 - **`osv-scanner.toml` sin excepciones:** las tres que había (deepmerge, glib 0.18 y proc-macro-error) ya no
   aplican porque esos paquetes salieron de los lockfiles.
 - **Validación:** lint, formato, typecheck, build y 1087/1087 tests del SDK; build y tests de los 8 ejemplos
