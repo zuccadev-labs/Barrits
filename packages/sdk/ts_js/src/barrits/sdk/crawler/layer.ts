@@ -1,7 +1,7 @@
 import { joinPath } from "../path";
 import { isInternalPath, relativeFromBase, extractExports } from "../ast/extractor";
 import { collectTraitDescriptorMetadata } from "../ast/traits";
-import { loadTypeScript } from "../ast/cache";
+import { loadTypeScriptBackend } from "../ast/backend";
 import { mapConcurrent } from "../async-utils";
 import type {
   BarritsFileKind,
@@ -151,7 +151,7 @@ export const inspectFile = async (
   filePath: string,
   sourceLayer: BarritsSourceLayer,
 ): Promise<BarritsFileIntegration> => {
-  await loadTypeScript();
+  await loadTypeScriptBackend();
   const source = await adapter.readTextFile(filePath);
   const relativePath = toRelativeFilePath(barritsDirectory, filePath);
 

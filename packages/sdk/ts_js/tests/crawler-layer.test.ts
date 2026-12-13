@@ -13,9 +13,9 @@ import {
 } from "../src/barrits/sdk/crawler/layer";
 import type { RuntimeFileSystemAdapter, BarritsFileIntegration, BarritsSourceLayer } from "../src/barrits/sdk/contracts";
 import { createRuntimeFileSystemAdapter } from "../src/barrits/sdk/adapters";
-import { loadTypeScript } from "../src/barrits/sdk/ast/cache";
+import { loadTypeScriptBackend } from "../src/barrits/sdk/ast/backend";
 
-await loadTypeScript();
+await loadTypeScriptBackend();
 
 const makeRelative = (p: string) => toRelativeFilePath("/project/barrits", `/project/barrits/${p}`);
 

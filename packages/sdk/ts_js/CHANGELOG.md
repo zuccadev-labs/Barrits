@@ -10,6 +10,21 @@ Todos los cambios relevantes para el SDK se documentan aquí.
   `{ [namespace], barrits, brt, config, composeTraits }`, alineada con `src/barrits/api/factory.ts`. No cambia
   código ni API.
 
+### Refactorizado
+- **El compilador de TypeScript queda detrás del trait `TypeScriptBackend` (hito 1 de la ADR 0006).** Todo uso
+  de la API del compilador (parsear, transpilar `barrits.config.ts`, JSDoc adjunto, modificador `export`,
+  declaraciones `const` y guardas de nodo) pasa por `src/barrits/sdk/ast/backend/`, con una única implementación,
+  `classic`, sobre TypeScript 5/6 o `@typescript/typescript6`. `cache.ts` se queda solo con la caché de AST, y
+  `loadTypeScript()`/`requireTypeScript()` pasan a `loadTypeScriptBackend()`/`requireTypeScriptBackend()`. Son
+  helpers internos, fuera de los entrypoints publicados.
+  - **Por qué:** TypeScript 7.1 cambia la forma de la API (parsear y transpilar pasan por un proceso nativo); con
+    el trait, el backend nativo se añade en un solo punto sin tocar el descubrimiento de traits.
+  - **Impacto:** ninguno para consumidores; el comportamiento y la API pública no cambian.
+  - **Validación:** 12 tests nuevos en `tests/ast-backend.test.ts`, incluido uno de arquitectura que impide usar
+    `typescript` fuera de `backend/`; suite completa 1099/1099; build y tests de los 10 ejemplos, incluidos los
+    de Deno, que cargan `barrits.config.ts`; `deno publish --dry-run` sin avisos nuevos. Stryker muta también
+    `backend/classic.ts` y `backend/load.ts`.
+
 ## [0.3.1] - 2026-11-11
 
 Versión aditiva: no cambia ni retira nada de la API pública de 0.3.0, así que sale como 0.3.1 y llega a

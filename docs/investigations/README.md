@@ -55,6 +55,8 @@ The `adr/` directory contains fine-grained technical decision records following 
 - **[ADR 0002](adr/0002-use-sha-256-for-manifest-checksums.md)**: Use SHA-256 for Manifest Checksums
 - **[ADR 0003](adr/0003-extract-shared-cli-parser-module.md)**: Extract Shared CLI Parser Module
 - **[ADR 0004](adr/0004-split-consume-ts-into-single-responsibility-modules.md)**: Split Consume.ts into Single-Responsibility Modules
+- **[ADR 0005](adr/0005-toolchain-modernization-assessment.md)**: Toolchain Modernization Assessment (TypeScript 7, ESLint 10, Prettier, Deno)
+- **[ADR 0006](adr/0006-typescript-7-native-backend.md)**: TypeScript 7.1 Native Backend for Trait Discovery (Proposed)
 
 ## Alcance del Repositorio de Investigación
 

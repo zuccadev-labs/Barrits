@@ -2,7 +2,7 @@ import { detectRuntime, getCurrentWorkingDirectory } from "./internal/runtime";
 import { normalizeResolvedConfig } from "./internal/config_normalization";
 import type { BarritsRuntimeKind, BarritsWatchMode } from "./internal/config_defaults";
 import type { LegacyTraitConflictStrategy, TraitConflictStrategy } from "./traits/conflict";
-import { pickClassicTypeScript } from "./sdk/ast/cache";
+import { resolveTypeScriptBackend } from "./sdk/ast/backend";
 
 /**
  * @module
@@ -326,31 +326,21 @@ const transpileTypeScriptConfig = async (configFilePath: string, source: string)
       { cause: error },
     );
   });
-  const ts = await pickClassicTypeScript(imported, runtimeImport).catch((error: unknown) => {
+  const backend = await resolveTypeScriptBackend(imported, runtimeImport).catch((error: unknown) => {
     throw new BarritsConfigError(`Barrits config "${configFilePath}": ${describeError(error)}`, configFilePath, { cause: error });
   });
 
-  const output = ts.transpileModule(source, {
-    fileName: configFilePath,
-    reportDiagnostics: true,
-    compilerOptions: {
-      module: ts.ModuleKind.ESNext,
-      target: ts.ScriptTarget.ES2022,
-      isolatedModules: true,
-      sourceMap: false,
-    },
-  });
+  try {
+    const output = backend.transpileConfig(source, configFilePath);
 
-  const diagnostic = output.diagnostics?.[0];
+    if (output.diagnostic !== undefined) {
+      throw new BarritsConfigError(`Barrits config "${configFilePath}" could not be transpiled: ${output.diagnostic}`, configFilePath);
+    }
 
-  if (diagnostic) {
-    throw new BarritsConfigError(
-      `Barrits config "${configFilePath}" could not be transpiled: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n")}`,
-      configFilePath,
-    );
+    return output.outputText;
+  } finally {
+    backend.dispose();
   }
-
-  return output.outputText;
 };
 
 /**

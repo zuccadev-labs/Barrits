@@ -4,7 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { loadTypeScript } from "../src/barrits/sdk/ast/cache";
+import { loadTypeScriptBackend } from "../src/barrits/sdk/ast/backend";
 import {
   collectDirectExports,
   extractAttachedJsDoc,
@@ -16,7 +16,7 @@ import { classifyFileKind, collectFiles, inspectFile } from "../src/barrits/sdk/
 import { createNodeFileSystemAdapter } from "../src/barrits/sdk/adapters";
 import { writeProjectFile } from "./helpers/fixtures";
 
-await loadTypeScript();
+await loadTypeScriptBackend();
 
 const traitSource = [
   "/**",
