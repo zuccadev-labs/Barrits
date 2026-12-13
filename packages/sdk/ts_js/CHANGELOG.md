@@ -5,6 +5,37 @@ Todos los cambios relevantes para el SDK se documentan aquí.
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-12
+
+Versión de mantenimiento: la API pública y el comportamiento no cambian, así que llega a quien usa `^0.3.0`.
+
+### Release
+- **`bin` en `package.json`** con las rutas tal como npm las normaliza (`npm pkg fix`). npm 11 avisaba
+  "script name ... was invalid and removed" en cada publicación; las entradas del registro no se veían afectadas.
+- **Publicación en JSR:** el job compila antes de sus puertas de calidad (cuatro tests usan la CLI de `dist/`).
+  Ese fallo tumbó el primer intento de publicar 0.3.1 en JSR, que se completó después. El tarball de npm se
+  atesta (SLSA) y se adjunta a la GitHub Release.
+
+### Corregido
+- **Entrada 0.3.0 sobre `createBarrits()`:** la forma de retorno pasa de `{ namespace, barrits, brt, config }` a
+  `{ [namespace], barrits, brt, config, composeTraits }`, alineada con `src/barrits/api/factory.ts`. No cambia
+  código ni API.
+
+### Refactorizado
+- **El compilador de TypeScript queda detrás del trait `TypeScriptBackend` (hito 1 de la ADR 0006).** Todo uso
+  de la API del compilador (parsear, transpilar `barrits.config.ts`, JSDoc adjunto, modificador `export`,
+  declaraciones `const` y guardas de nodo) pasa por `src/barrits/sdk/ast/backend/`, con una única implementación,
+  `classic`, sobre TypeScript 5/6 o `@typescript/typescript6`. `cache.ts` se queda solo con la caché de AST, y
+  `loadTypeScript()`/`requireTypeScript()` pasan a `loadTypeScriptBackend()`/`requireTypeScriptBackend()`. Son
+  helpers internos, fuera de los entrypoints publicados.
+  - **Por qué:** TypeScript 7.1 cambia la forma de la API (parsear y transpilar pasan por un proceso nativo); con
+    el trait, el backend nativo se añade en un solo punto sin tocar el descubrimiento de traits.
+  - **Impacto:** ninguno para consumidores; el comportamiento y la API pública no cambian.
+  - **Validación:** 12 tests nuevos en `tests/ast-backend.test.ts`, incluido uno de arquitectura que impide usar
+    `typescript` fuera de `backend/`; suite completa 1099/1099; build y tests de los 10 ejemplos, incluidos los
+    de Deno, que cargan `barrits.config.ts`; `deno publish --dry-run` sin avisos nuevos. Stryker muta también
+    `backend/classic.ts` y `backend/load.ts`.
+
 ## [0.3.1] - 2026-11-11
 
 Versión aditiva: no cambia ni retira nada de la API pública de 0.3.0, así que sale como 0.3.1 y llega a
@@ -158,7 +189,7 @@ Serie de commits en `dev` que corrigen los hallazgos de la auditoría forense de
   - **Manifests de ejemplos actualizados a latest**: `example-react`, `example-vue`, `example-svelte`, `example-solid`, `example-tauri` y `example-bundlers` (vite/webpack/webpack-cli) y `example-svelte` (`@sveltejs/vite-plugin-svelte`).
    - **Endurecimiento de reglas typescript-eslint (best practices)**: `no-explicit-any` `warn` → `error`; habilitado `@typescript-eslint/consistent-type-imports` (`error`, permitiendo `import()` dinámicos vía `disallowTypeAnnotations: false`); **ban de `enum` a nivel proyecto** vía `no-restricted-syntax` (selector `TSEnumDeclaration`, mensaje con rationale de erasabilidad). El SDK no declara `enum` (usa `Set<string>` y uniones/`as const`), por lo que el cambio no introduce violaciones. Documentado en `docs/investigations/adr/0005-toolchain-modernization-assessment.md`.
    - **Adopción del configset type-checked de typescript-eslint**: `eslint.config.mjs` extiende ahora `flat/recommended` + `flat/recommended-type-checked` + `flat/stylistic-type-checked` con `parserOptions.projectService: true`. Reglas type-checked habilitadas en lint/CI. `consistent-type-definitions` fijado en `["error","type"]` (el SDK ya usa type aliases). 90 violaciones iniciales → 0 tras `lint:fix` (78) + 12 correcciones manuales preservando semántica (`config_normalization`, `descriptor`, `traits` summary: fallback falsy intencional con `||`+`eslint-disable`; `query`: `??` para `Set|null`; `manifest.hasSelectionFilters`: `?? 0) > 0`; `ioc.wire()`: síncrono por `require-await`; `cache`: optional chain; `cli-spinner`: tipo `unknown`).
-- **Documentación de uso (API namespaced, nombre personalizable y discovery)**: `README.md`/`README.es.md` ahora incluyen Quick Start con los tres estilos de API (`barrits.<dominio>.<familia>.<miembro>`, alias `brt`, nombre raíz personalizable vía `createBarrits({ namespace })`); la API Reference aclara que `createBarrits()` devuelve siempre `{ namespace, barrits, brt, config }`; y se creó `docs/users/{EN,ES}/packages/ts_js/12-project-structure-and-discovery.md` (layout, resolución de `barrits.config.*`, 4 estrategias de discovery y lectura de manifiesto por runtime). Los ejemplos `example-nodejs` y `example-bun` demuestran `barrits.logic.orderBy` (con `createBarrits<"corpAgent">()` para el namespace tipado).
+- **Documentación de uso (API namespaced, nombre personalizable y discovery)**: `README.md`/`README.es.md` ahora incluyen Quick Start con los tres estilos de API (`barrits.<dominio>.<familia>.<miembro>`, alias `brt`, nombre raíz personalizable vía `createBarrits({ namespace })`); la API Reference aclara que `createBarrits()` devuelve siempre `{ [namespace], barrits, brt, config, composeTraits }` (clave dinámica con el nombre del namespace, `barrits` por defecto, más los alias fijos `barrits` y `brt`); y se creó `docs/users/{EN,ES}/packages/ts_js/12-project-structure-and-discovery.md` (layout, resolución de `barrits.config.*`, 4 estrategias de discovery y lectura de manifiesto por runtime). Los ejemplos `example-nodejs` y `example-bun` demuestran `barrits.logic.orderBy` (con `createBarrits<"corpAgent">()` para el namespace tipado).
 
 ### Fixed
 - **`joinPath` coherente con `normalizePath` para entradas con espacios y barras**: `joinPath(value)` aplicaba `trimTrailingSlash` al primer segmento antes de `normalizePath`, lo que rompía la invariante `joinPath(v) === normalizePath(v)` para cadenas como `" /"` (devolvía `.` en lugar de `/`). Se eliminó el recorte previo; `normalizePath` ya colapsa barras duplicadas y recorta, por lo que la invariante ahora se cumple para cualquier entrada. Corrige un test PBT flaky que fallaba intermitentemente en CI (`quality` windows-latest, paso `Coverage report`).

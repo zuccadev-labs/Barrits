@@ -1,6 +1,6 @@
-import type * as TypeScript from "typescript";
 import { parseTraitDescriptorJsDoc } from "../../traits/descriptor";
-import { createCachedSourceFile, requireTypeScript } from "./cache";
+import { requireTypeScriptBackend, type Ast } from "./backend";
+import { createCachedSourceFile } from "./cache";
 import { getAttachedJsDoc, hasExportModifier } from "./extractor";
 import { normalizePath } from "../path";
 import type { BarritsTraitDescriptorInspection } from "../contracts";
@@ -56,23 +56,23 @@ export type TraitRuntimeMetadata = {
   readonly state?: readonly string[];
 };
 
-const resolveWrapExpression = (expression: TypeScript.Expression): ReturnType<typeof resolveTraitDescriptorFactoryFromExpression> => {
-  const ts = requireTypeScript();
+const resolveWrapExpression = (expression: Ast.Expression): ReturnType<typeof resolveTraitDescriptorFactoryFromExpression> => {
+  const { is } = requireTypeScriptBackend();
 
   if (
-    ts.isParenthesizedExpression(expression) ||
-    ts.isAsExpression(expression) ||
-    ts.isSatisfiesExpression(expression) ||
-    ts.isNonNullExpression(expression)
+    is.isParenthesizedExpression(expression) ||
+    is.isAsExpression(expression) ||
+    is.isSatisfiesExpression(expression) ||
+    is.isNonNullExpression(expression)
   ) {
     return resolveTraitDescriptorFactoryFromExpression(expression.expression);
   }
 
-  if (ts.isAwaitExpression(expression)) {
+  if (is.isAwaitExpression(expression)) {
     return resolveTraitDescriptorFactoryFromExpression(expression.expression);
   }
 
-  if (ts.isPropertyAccessExpression(expression)) {
+  if (is.isPropertyAccessExpression(expression)) {
     return resolveTraitDescriptorFactoryFromExpression(expression.expression);
   }
 
@@ -80,11 +80,11 @@ const resolveWrapExpression = (expression: TypeScript.Expression): ReturnType<ty
 };
 
 const resolveBinaryExpression = (
-  expression: TypeScript.BinaryExpression | TypeScript.ConditionalExpression,
+  expression: Ast.BinaryExpression | Ast.ConditionalExpression,
 ): ReturnType<typeof resolveTraitDescriptorFactoryFromExpression> => {
-  const ts = requireTypeScript();
+  const { is } = requireTypeScriptBackend();
 
-  if (ts.isBinaryExpression(expression)) {
+  if (is.isBinaryExpression(expression)) {
     return resolveTraitDescriptorFactoryFromExpression(expression.left) ?? resolveTraitDescriptorFactoryFromExpression(expression.right);
   }
 
@@ -100,16 +100,16 @@ const resolveBinaryExpression = (
  * paréntesis, casts, awaits, accesos a propiedades, ternarios y expresiones binarias.
  */
 export const resolveTraitDescriptorFactoryFromExpression = (
-  expression: TypeScript.Expression | undefined,
+  expression: Ast.Expression | undefined,
 ): "createTraitDescriptor" | "createTraitDescriptorFromJsDoc" | undefined => {
   if (!expression) {
     return undefined;
   }
 
-  const ts = requireTypeScript();
+  const { is } = requireTypeScriptBackend();
 
-  if (ts.isCallExpression(expression)) {
-    if (ts.isIdentifier(expression.expression)) {
+  if (is.isCallExpression(expression)) {
+    if (is.isIdentifier(expression.expression)) {
       if (expression.expression.text === "createTraitDescriptorFromJsDoc") {
         return "createTraitDescriptorFromJsDoc";
       }
@@ -130,7 +130,7 @@ export const resolveTraitDescriptorFactoryFromExpression = (
     return wrappedResult;
   }
 
-  if (ts.isConditionalExpression(expression) || ts.isBinaryExpression(expression)) {
+  if (is.isConditionalExpression(expression) || is.isBinaryExpression(expression)) {
     return resolveBinaryExpression(expression);
   }
 
@@ -143,31 +143,31 @@ export const resolveTraitDescriptorFactoryFromExpression = (
  * [ES] Lee un literal de array de strings como lista ordenada y deduplicada; devuelve undefined para cualquier otra
  * cosa (las expresiones dinámicas no pueden verificarse estáticamente).
  */
-export const readStringArrayLiteral = (expression: TypeScript.Expression | undefined): string[] | undefined => {
-  const ts = requireTypeScript();
+export const readStringArrayLiteral = (expression: Ast.Expression | undefined): string[] | undefined => {
+  const { is } = requireTypeScriptBackend();
 
-  if (!expression || !ts.isArrayLiteralExpression(expression)) {
+  if (!expression || !is.isArrayLiteralExpression(expression)) {
     return undefined;
   }
 
   const values = expression.elements
-    .filter((element): element is TypeScript.StringLiteralLike => ts.isStringLiteralLike(element))
+    .filter((element): element is Ast.StringLiteralLike => is.isStringLiteralLike(element))
     .map((element) => element.text.trim())
     .filter(Boolean);
 
   return values.length > 0 ? Array.from(new Set(values)).sort((left, right) => left.localeCompare(right)) : [];
 };
 
-const unwrapExpression = (expression: TypeScript.Expression): TypeScript.Expression => {
-  const ts = requireTypeScript();
+const unwrapExpression = (expression: Ast.Expression): Ast.Expression => {
+  const { is } = requireTypeScriptBackend();
   let current = expression;
 
   while (
-    ts.isParenthesizedExpression(current) ||
-    ts.isAsExpression(current) ||
-    ts.isSatisfiesExpression(current) ||
-    ts.isNonNullExpression(current) ||
-    ts.isTypeAssertionExpression(current)
+    is.isParenthesizedExpression(current) ||
+    is.isAsExpression(current) ||
+    is.isSatisfiesExpression(current) ||
+    is.isNonNullExpression(current) ||
+    is.isTypeAssertionExpression(current)
   ) {
     current = current.expression;
   }
@@ -175,15 +175,15 @@ const unwrapExpression = (expression: TypeScript.Expression): TypeScript.Express
   return current;
 };
 
-const readStringLiteral = (expression: TypeScript.Expression): string | undefined => {
-  const ts = requireTypeScript();
+const readStringLiteral = (expression: Ast.Expression): string | undefined => {
+  const { is } = requireTypeScriptBackend();
   const unwrapped = unwrapExpression(expression);
 
-  return ts.isStringLiteralLike(unwrapped) ? unwrapped.text.trim() || undefined : undefined;
+  return is.isStringLiteralLike(unwrapped) ? unwrapped.text.trim() || undefined : undefined;
 };
 
-const findDescriptorObjectLiteral = (expression: TypeScript.Expression | undefined): TypeScript.ObjectLiteralExpression | undefined => {
-  const ts = requireTypeScript();
+const findDescriptorObjectLiteral = (expression: Ast.Expression | undefined): Ast.ObjectLiteralExpression | undefined => {
+  const { is } = requireTypeScriptBackend();
 
   if (!expression) {
     return undefined;
@@ -191,14 +191,14 @@ const findDescriptorObjectLiteral = (expression: TypeScript.Expression | undefin
 
   const unwrapped = unwrapExpression(expression);
 
-  if (ts.isObjectLiteralExpression(unwrapped)) {
+  if (is.isObjectLiteralExpression(unwrapped)) {
     return unwrapped;
   }
 
-  if (ts.isCallExpression(unwrapped) && ts.isIdentifier(unwrapped.expression) && unwrapped.expression.text === "createTraitDescriptor") {
+  if (is.isCallExpression(unwrapped) && is.isIdentifier(unwrapped.expression) && unwrapped.expression.text === "createTraitDescriptor") {
     const descriptorArgument = unwrapped.arguments[0];
     const unwrappedArgument = descriptorArgument ? unwrapExpression(descriptorArgument) : undefined;
-    return unwrappedArgument && ts.isObjectLiteralExpression(unwrappedArgument) ? unwrappedArgument : undefined;
+    return unwrappedArgument && is.isObjectLiteralExpression(unwrappedArgument) ? unwrappedArgument : undefined;
   }
 
   return undefined;
@@ -213,8 +213,8 @@ const findDescriptorObjectLiteral = (expression: TypeScript.Expression | undefin
  * envuelto en `as`/`satisfies`/paréntesis). Los campos dinámicos resuelven a undefined; otros inicializadores
  * devuelven undefined.
  */
-export const readTraitRuntimeMetadata = (expression: TypeScript.Expression | undefined): TraitRuntimeMetadata | undefined => {
-  const ts = requireTypeScript();
+export const readTraitRuntimeMetadata = (expression: Ast.Expression | undefined): TraitRuntimeMetadata | undefined => {
+  const { is } = requireTypeScriptBackend();
   const descriptorArgument = findDescriptorObjectLiteral(expression);
 
   if (!descriptorArgument) {
@@ -231,7 +231,7 @@ export const readTraitRuntimeMetadata = (expression: TypeScript.Expression | und
   let runtimeName: string | undefined;
 
   for (const property of descriptorArgument.properties) {
-    if (!ts.isPropertyAssignment(property) || !ts.isIdentifier(property.name)) {
+    if (!is.isPropertyAssignment(property) || !is.isIdentifier(property.name)) {
       continue;
     }
 
@@ -267,13 +267,11 @@ export const readTraitRuntimeMetadata = (expression: TypeScript.Expression | und
  */
 export const readTraitRuntimeMetadataFromCall = readTraitRuntimeMetadata;
 
-const collectConstVariableTraitBindings = (
-  statement: TypeScript.VariableStatement,
-  sourceFile: TypeScript.SourceFile,
-): ExportedTraitBinding[] => {
-  const ts = requireTypeScript();
+const collectConstVariableTraitBindings = (statement: Ast.VariableStatement, sourceFile: Ast.SourceFile): ExportedTraitBinding[] => {
+  const backend = requireTypeScriptBackend();
+  const { is } = backend;
 
-  if ((statement.declarationList.flags & ts.NodeFlags.Const) === 0) {
+  if (!backend.isConstDeclarationList(statement.declarationList)) {
     return [];
   }
 
@@ -282,7 +280,7 @@ const collectConstVariableTraitBindings = (
   const matchIndex = statement.getStart(sourceFile);
 
   for (const declaration of statement.declarationList.declarations) {
-    if (!ts.isIdentifier(declaration.name)) {
+    if (!is.isIdentifier(declaration.name)) {
       continue;
     }
 
@@ -313,17 +311,17 @@ const collectConstVariableTraitBindings = (
  * incluido el bloque JSDoc que el parser asoció a cada declaración. Requiere la API del compilador cargada.
  */
 export const collectExportedTraitBindings = (source: string, relativePath: string): ExportedTraitBinding[] => {
-  const ts = requireTypeScript();
+  const { is } = requireTypeScriptBackend();
   const sourceFile = createCachedSourceFile(relativePath, source);
   const bindings: ExportedTraitBinding[] = [];
 
   for (const statement of sourceFile.statements) {
-    if (ts.isVariableStatement(statement) && hasExportModifier(statement)) {
+    if (is.isVariableStatement(statement) && hasExportModifier(statement)) {
       bindings.push(...collectConstVariableTraitBindings(statement, sourceFile));
       continue;
     }
 
-    if (ts.isFunctionDeclaration(statement) && hasExportModifier(statement) && statement.name) {
+    if (is.isFunctionDeclaration(statement) && hasExportModifier(statement) && statement.name) {
       bindings.push({
         bindingKind: "function",
         bindingName: statement.name.text,
@@ -333,7 +331,7 @@ export const collectExportedTraitBindings = (source: string, relativePath: strin
       continue;
     }
 
-    if (ts.isClassDeclaration(statement) && hasExportModifier(statement) && statement.name) {
+    if (is.isClassDeclaration(statement) && hasExportModifier(statement) && statement.name) {
       bindings.push({
         bindingKind: "class",
         bindingName: statement.name.text,

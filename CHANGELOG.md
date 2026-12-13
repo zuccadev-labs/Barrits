@@ -5,6 +5,76 @@ Todos los cambios relevantes de este repositorio se documentan aquí.
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-12
+
+Versión de mantenimiento: no cambia la API pública ni el comportamiento del SDK. Llega a quien usa `^0.3.0`.
+El detalle del SDK está en `packages/sdk/ts_js/CHANGELOG.md`.
+
+- **Dependencias al día y sin vulnerabilidades conocidas:**
+  - los 12 PR abiertos de Dependabot se aplicaron a mano (PR #171): Actions, npm y Cargo del ejemplo Tauri;
+  - también entran las versiones publicadas después de su último análisis;
+  - `osv-scanner` y `npm audit` quedan limpios, y `osv-scanner.toml` ya no necesita excepciones.
+- **Preparación para TypeScript 7.1** (ADR 0006, hito 1, PR #172): el compilador queda detrás del trait
+  `TypeScriptBackend`, de modo que el backend nativo de la 7.1 se añadirá en un solo punto.
+- **Cadena de suministro** (cambios de después de 0.3.1 que no se habían publicado):
+  - acciones de terceros fijadas por SHA;
+  - gitleaks en lugar de git-secrets, más auditoría de workflows con zizmor y actionlint;
+  - OpenSSF Scorecard semanal;
+  - job `osv-scanner` sobre todos los lockfiles;
+  - tarball de npm reconstruido desde el tag y atestado (SLSA), adjunto a la GitHub Release;
+  - `SECURITY.md` explica el reporte privado de vulnerabilidades y cómo verificar una release.
+- **Release:**
+  - el job de JSR compila antes de sus puertas de calidad; ese fallo tumbó el primer intento de publicar 0.3.1
+    en JSR, que se completó después;
+  - la GitHub Release se crea aunque solo se publique un registro;
+  - las rutas `bin` de `package.json` se escriben como npm las normaliza.
+- **Hook de pre-commit:** ahora se ejecuta de verdad (estaba versionado sin permiso de ejecución) y busca
+  secretos con gitleaks.
+- **Ejemplo Tauri:** incluye el juego completo de iconos y compila en Linux.
+- **Corregido:** la entrada de 0.3.0 del CHANGELOG sobre el retorno de `createBarrits()`.
+
+### Corregido
+- **CHANGELOG de 0.3.0, retorno de `createBarrits()`:** decía `{ namespace, barrits, brt, config }`, pero no existe
+  una clave literal `namespace` y faltaba `composeTraits`. Ahora coincide con `src/barrits/api/factory.ts`:
+  `{ [namespace], barrits, brt, config, composeTraits }`. README, docs y paquete publicado ya eran correctos.
+
+### Dependencias
+- **GitHub Actions** (PR #156, #158, #159, #165 y #166 de Dependabot, aplicados a mano): `actions/setup-node`
+  7.1.0 → 7.2.0, `softprops/action-gh-release` 3.0.4 → 3.0.5, `ossf/scorecard-action` 2.5.0 → 2.6.0,
+  `github/codeql-action/upload-sarif` 4.39.3 → 4.39.5 y `actions/dependency-review-action` 5.0.0 → 5.0.1. Siguen
+  fijadas por SHA; se verificó que cada SHA corresponde a su tag en el repositorio de la acción.
+- **npm** (PR #170, grupo de 19 actualizaciones menores y de parche, y #164, #168 y #169, aplicados a mano):
+  - herramientas de desarrollo y ejemplos al día: `eslint` 10.16.0, `typescript-eslint` 8.75.0, `prettier`
+    3.10.2, `fast-check` 4.11.0, `rollup` 4.70.1, `webpack` 5.113.0, `svelte` 5.60.2, `vue` 3.5.47,
+    `@tauri-apps/api` y `@tauri-apps/cli` 2.13.0, entre otras;
+  - transitivas con avisos de seguridad corregidas: `cross-spawn` 7.0.6 → 7.1.2 (GHSA-ghv9-86vm-4v8m, crítica),
+    `glob` 14.0.5 → 14.0.9, `minimatch` 11.0.8 → 11.0.13 y `terser` 5.51.2 → 5.51.4. Todas son de desarrollo;
+    el SDK publicado no cambia sus dependencias de ejecución.
+- **Cargo del ejemplo Tauri** (PR #161, #162 y #163): `tauri` 2.13.1 y `tauri-build` 2.8.1, alineados con la
+  minor 2.13 de `@tauri-apps/api`/`cli`; `cookie` 0.18.4, `serde_json` 1.0.157 y `url` 2.5.9 corrigen
+  RUSTSEC-2026-0594, -0649, -0650, -0659 y -0592. La nueva pila GTK (glib 0.22) retira `chrono` 0.4.44
+  (RUSTSEC-2026-0543, sin versión corregida) y `glib` 0.18.
+- **Puesta al día posterior a Dependabot** (versiones publicadas después de su último análisis): `vite` 8.4.2,
+  `tsx` 4.23.16, `@rollup/plugin-node-resolve` 16.1.0 y `solid-js` 1.9.21, más 129 crates compatibles del ejemplo
+  Tauri (`cargo update`). Los `overrides` de `glob` y `minimatch` exigen ya las versiones corregidas (^14.0.9 y
+  ^11.0.13), así que regenerar el lockfile no puede volver a las vulnerables. Quedan fuera, a propósito, los saltos mayores: `typescript` 7 (pendiente de la ADR 0006 y
+  de typescript-eslint) y `solid-js` 2.
+- **`osv-scanner.toml` sin excepciones:** las tres que había (deepmerge, glib 0.18 y proc-macro-error) ya no
+  aplican porque esos paquetes salieron de los lockfiles.
+- **Validación:** lint, formato, typecheck, build y 1087/1087 tests del SDK; build y tests de los 8 ejemplos
+  (bun 14, bundlers 11, nodejs 8, react 6, tauri 6, solid 5, svelte 5 y vue 5); `cargo check` del ejemplo
+  Tauri; `osv-scanner` 2.7.1 (la misma imagen de la CI) sin hallazgos.
+
+### Refactorizado
+- **SDK: el compilador de TypeScript queda detrás del trait `TypeScriptBackend`** (hito 1 de la ADR 0006), sin
+  cambios de comportamiento ni de API; el detalle está en `packages/sdk/ts_js/CHANGELOG.md`.
+
+### Documentación
+- **ADR 0006 (propuesta): backend de TypeScript 7.1 nativo.** La 7.1.1-rc publica la API sin `unstable`, pero parsear
+  y transpilar pasan a ser métodos de un cliente que lanza el `tsc` nativo. La ADR propone aislar el compilador tras
+  un trait `TypeScriptBackend` (clásico y nativo) y un plan en 5 hitos; el primero ya está implementado. También se
+  enlazan las ADR 0005 y 0006 desde `docs/investigations/README.md`, donde faltaba la 0005.
+
 ## [0.3.1] - 2026-11-11
 
 Versión aditiva del SDK; el detalle está en `packages/sdk/ts_js/CHANGELOG.md`.
@@ -42,7 +112,7 @@ Serie de commits en `dev` (Hitos 1-9) derivados de la auditoría forense del 202
 - **Modernización del toolchain de desarrollo (root)**: ESLint 8.57 → 10.7.0 con migración a *flat config* (`eslint.config.mjs`, eliminando `.eslintrc.cjs` y `.eslintignore`); `@eslint/js` 10.0.1 y `@typescript-eslint/*` 8.63.0 añadidos/actualizados. Prettier 3.4.0 → 3.9.5. Toolchain de build de ejemplos fijado en root `devDependencies` (resuelto vía rutas relativas desde los ejemplos): `vite` 8.1.4, `webpack` 5.108.4, `webpack-cli` 7.2.1, `rollup` 4.62.2, `@rollup/plugin-node-resolve` 16.0.3, `@vitejs/plugin-vue` 6.0.7, `vite-plugin-solid` 2.11.12. El detalle completo y la validación por ejemplo están en el CHANGELOG del SDK (`packages/sdk/ts_js/CHANGELOG.md`).
 - **typescript-eslint best-practice enforcement**: `no-explicit-any` → `error`, `@typescript-eslint/consistent-type-imports` habilitado (`error`), y **ban de `enum`** a nivel proyecto vía `no-restricted-syntax` (selector `TSEnumDeclaration`). El SDK ya evitaba enums (usa `Set<string>` y uniones/`as const`), por lo que el cambio no introduce violaciones. Detalle y análisis de rendimiento en `docs/investigations/adr/0005-toolchain-modernization-assessment.md`.
 - **typescript-eslint type-checked configset adoptado**: `eslint.config.mjs` ahora extiende `flat/recommended` + `flat/recommended-type-checked` + `flat/stylistic-type-checked` (typescript-eslint 8.63.0) con `parserOptions.projectService: true`. Las reglas type-checked (`no-unsafe-*`, `no-floating-promises`, `restrict-*`, `prefer-nullish-coalescing`, `prefer-optional-chain`, `no-unnecessary-type-assertion`, `consistent-type-definitions`) corren en lint/CI. `consistent-type-definitions` fijado en `["error","type"]` (el SDK ya usa type aliases). 90 violaciones iniciales (78 auto-fixables + 12 manuales) → 0 errores / 0 warnings. Detalle en `docs/investigations/adr/0005-toolchain-modernization-assessment.md`.
-- **Documentación de uso (API namespaced, nombre personalizable y discovery)**: se añadió Quick Start con los tres estilos de API (`barrits.<dominio>.<familia>.<miembro>`, alias `brt`, y nombre raíz personalizable vía `createBarrits({ namespace })`) en `README.md`/`README.es.md`; se aclaró en la API Reference que `createBarrits()` devuelve siempre `{ namespace, barrits, brt, config }`; y se creó `docs/users/{EN,ES}/packages/ts_js/12-project-structure-and-discovery.md` (layout, resolución de `barrits.config.*`, 4 estrategias de discovery y lectura de manifiesto por runtime Node/Deno/Bun/frontend/Tauri/consume). Los ejemplos `example-nodejs` y `example-bun` ahora demuestran la llamada namespaced `barrits.logic.orderBy`.
+- **Documentación de uso (API namespaced, nombre personalizable y discovery)**: se añadió Quick Start con los tres estilos de API (`barrits.<dominio>.<familia>.<miembro>`, alias `brt`, y nombre raíz personalizable vía `createBarrits({ namespace })`) en `README.md`/`README.es.md`; se aclaró en la API Reference que `createBarrits()` devuelve siempre `{ [namespace], barrits, brt, config, composeTraits }` (clave dinámica con el nombre del namespace, `barrits` por defecto, más los alias fijos `barrits` y `brt`); y se creó `docs/users/{EN,ES}/packages/ts_js/12-project-structure-and-discovery.md` (layout, resolución de `barrits.config.*`, 4 estrategias de discovery y lectura de manifiesto por runtime Node/Deno/Bun/frontend/Tauri/consume). Los ejemplos `example-nodejs` y `example-bun` ahora demuestran la llamada namespaced `barrits.logic.orderBy`.
 - **Demo namespaced espejada en ejemplos de bundlers (opción A)**: `examples/bundlers/scripts/namespaced-demo.ts` ejecuta `createBarrits()` y demuestra `barrits.logic.orderBy` (y el alias `brt`), sin tocar los entries de bundler (`*-manifest-entry.mjs`), que son superficies de consumo de manifiesto vía `virtual:barrits/manifest`. Se añadió el script `demo:namespaced` en `bundlers/package.json`. El demo fue validado en runtime: namespace resuelto a `barrits` y `orderBy` ordena correctamente (tests de bundlers 11/11 en verde).
 - **Tauri documenta por qué no usa `createBarrits()`**: `examples/example-tauri/README.md` ahora explica que el renderer evita la API namespaced runtime por diseño de seguridad (no toca el filesystem ni hace discovery) y porque el proyecto no tiene dominio `barrits/`; consume vía `@zuccadev-labs/barrits/consume` con `readTextFile` inyectado. Se añadió un comentario aclaratorio en `src/main.ts`.
 

@@ -1,9 +1,9 @@
 import { describe, it, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createCachedSourceFile, clearAstCache } from "../src/barrits/sdk/ast/cache";
-import { loadTypeScript, pickClassicTypeScript, TYPESCRIPT6_COMPAT_PACKAGE } from "../src/barrits/sdk/ast/cache";
+import { loadTypeScriptBackend, pickClassicTypeScript, TYPESCRIPT6_COMPAT_PACKAGE } from "../src/barrits/sdk/ast/backend";
 
-await loadTypeScript();
+await loadTypeScriptBackend();
 
 afterEach(() => {
   clearAstCache();

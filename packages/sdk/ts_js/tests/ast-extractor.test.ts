@@ -19,9 +19,9 @@ import { createRuntimeFileSystemAdapter } from "../src/barrits/sdk/adapters";
 import { mkdir, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { loadTypeScript } from "../src/barrits/sdk/ast/cache";
+import { loadTypeScriptBackend } from "../src/barrits/sdk/ast/backend";
 
-await loadTypeScript();
+await loadTypeScriptBackend();
 
 describe("relativeFromBase", () => {
   it("returns empty string when paths are equal", () => {
